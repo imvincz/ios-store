@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cristian's Apps</title>
+<style>
+  :root { --bg:#f5f5f7; --card:#fff; --text:#1d1d1f; --muted:#6e6e73; --line:#e5e5ea; --accent:#2F6FDE; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#000; --card:#1c1c1e; --text:#f5f5f7; --muted:#98989d; --line:#2c2c2e; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  header { background:var(--card); border-bottom:1px solid var(--line); padding:14px 20px; display:flex; align-items:center; gap:10px; }
+  header strong { font-size:16px; } header span { margin-left:auto; color:var(--muted); font-size:13px; }
+  main { max-width:1000px; margin:0 auto; padding:28px 16px 60px; }
+  h1 { font-size:28px; margin:0 0 6px; } h2 { font-size:22px; margin:28px 0 14px; }
+  .setup { background:var(--card); border-radius:16px; padding:18px 20px; }
+  .setup ol { margin:8px 0 0; padding-left:20px; } .setup li { margin:6px 0; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .btn { display:inline-block; border:0; border-radius:999px; padding:9px 18px; background:var(--accent); color:#fff; font:600 15px inherit; text-decoration:none; cursor:pointer; }
+  .btn.ghost { background:transparent; color:var(--accent); border:1px solid var(--accent); }
+  code { background:var(--bg); padding:2px 6px; border-radius:6px; word-break:break-all; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:16px; }
+  .app { background:var(--card); border-radius:18px; padding:18px; display:flex; flex-direction:column; gap:12px; }
+  .top { display:flex; gap:12px; align-items:center; }
+  .app img { width:56px; height:56px; border-radius:13px; background:var(--line); }
+  .app .meta { color:var(--muted); font-size:12px; }
+  .app p { margin:0; color:var(--muted); font-size:13px; flex:1; }
+  .empty { color:var(--muted); }
+</style>
+</head>
+<body>
+<header><strong id="store-name">Cristian's Apps</strong><span id="count"></span></header>
+<main>
+  <section class="setup">
+    <h1>Get the apps</h1>
+    <div class="meta">One-time setup on your iPhone (Apple Account in the EU, Japan or Brazil, iOS 18+):</div>
+    <ol>
+      <li>Open <a href="https://altstore.io/download">altstore.io/download</a> in Safari and install <b>AltStore PAL</b> (allow it in Settings when asked).</li>
+      <li>Add this store: tap the button below, or in AltStore PAL go to <b>Sources → +</b> and paste the URL.</li>
+      <li>Install apps from the <b>Browse</b> tab. Updates arrive automatically.</li>
+    </ol>
+    <div class="row">
+      <a class="btn" id="add" href="#">Add to AltStore</a>
+      <button class="btn ghost" id="copy">Copy source URL</button>
+    </div>
+    <div class="meta" style="margin-top:10px">Source URL: <code id="src"></code></div>
+  </section>
+  <h2>Apps</h2>
+  <div class="grid" id="apps"><div class="empty">Loading…</div></div>
+</main>
+<script>
+  const SOURCE = new URL('source.json', location.href).href;
+  document.getElementById('src').textContent = SOURCE;
+  document.getElementById('add').href = 'https://altstore.io/source/' + SOURCE;
+  document.getElementById('copy').onclick = async (e) => {
+    try { await navigator.clipboard.writeText(SOURCE); e.target.textContent = 'Copied'; } catch { prompt('Copy this URL', SOURCE); }
+  };
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  fetch(SOURCE, {cache:'no-store'}).then(r => r.json()).then(src => {
+    document.getElementById('store-name').textContent = src.name;
+    document.title = src.name;
+    const apps = src.apps || [];
+    document.getElementById('count').textContent = apps.length + (apps.length === 1 ? ' app' : ' apps');
+    const el = document.getElementById('apps');
+    if (!apps.length) { el.innerHTML = '<div class="empty">No apps yet. Check back soon.</div>'; return; }
+    el.innerHTML = apps.map(a => {
+      const v = (a.versions || [])[0] || {};
+      const date = v.date ? new Date(v.date).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'}) : '';
+      return `<div class="app"><div class="top"><img src="${esc(a.iconURL)}" alt=""><div><strong>${esc(a.name)}</strong>
+        <div class="meta">${esc(v.version)}${date ? ' · ' + esc(date) : ''}</div></div></div>
+        <p>${esc(a.subtitle || a.localizedDescription)}</p>
+        <a class="btn" href="https://altstore.io/source/${esc(SOURCE)}">Install</a></div>`;
+    }).join('');
+  }).catch(() => { document.getElementById('apps').innerHTML = '<div class="empty">Couldn\'t load the app list.</div>'; });
+</script>
+</body>
+</html>
